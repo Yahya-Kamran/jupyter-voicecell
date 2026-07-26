@@ -4382,7 +4382,7 @@ __metadata:
     stylelint: ^15.10.1
     stylelint-config-recommended: ^13.0.0
     stylelint-config-standard: ^34.0.0
-    stylelint-csstree-validator: ^3.0.0
+    stylelint-csstree-validator: ^4.0.0
     stylelint-prettier: ^4.0.0
     typescript: ~5.5.4
     typescript-eslint: ^8.0.0
@@ -5682,14 +5682,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"stylelint-csstree-validator@npm:^3.0.0":
-  version: 3.1.0
-  resolution: "stylelint-csstree-validator@npm:3.1.0"
+"stylelint-csstree-validator@npm:^4.0.0":
+  version: 4.0.0
+  resolution: "stylelint-csstree-validator@npm:4.0.0"
   dependencies:
     css-tree: ^3.2.1
   peerDependencies:
-    stylelint: ">=7.0.0 <16.0.0"
-  checksum: 26a83d39f5f4ad4789ebec1d7987c9f9fa3a8b1385a0b6e4700aaca13ca6436f978012d14893405798df88a92007ea11f554d2ef3b0c00bc44de122224ab77e9
+    stylelint: ">=16.0.0 <18.0.0"
+  checksum: a110d22e097f17934059c5839eec074a72d73a1d4ad113f95f626d9d9ccd4d057cf7b98e7b24149d34ec8e9fcd1514e8789b572816a6399397dec9ae031c6a8b
   languageName: node
   linkType: hard
 
@@ -5941,11 +5941,11 @@ __metadata:
 
 "typescript@patch:typescript@~5.5.4#~builtin<compat/typescript>":
   version: 5.5.4
-  resolution: "typescript@patch:typescript@npm%3A5.5.4#~builtin<compat/typescript>::version=5.5.4&hash=85af82"
+  resolution: "typescript@patch:typescript@npm%3A5.5.4#~builtin<compat/typescript>::version=5.5.4&hash=379a07"
   bin:
     tsc: bin/tsc
     tsserver: bin/tsserver
-  checksum: fc52962f31a5bcb716d4213bef516885e4f01f30cea797a831205fc9ef12b405a40561c40eae3127ab85ba1548e7df49df2bcdee6b84a94bfbe3a0d7eff16b14
+  checksum: e14c87e8bd51f9ac741051a2c3bde75b2a3ab17dee2c50239f7e1a0868673f3b7d4d87684df41a59a8f57c6ddc5d06d65d120764d992441af5de07b98cf9c67b
   languageName: node
   linkType: hard
 
