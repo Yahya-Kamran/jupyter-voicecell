@@ -14,17 +14,44 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
       - name: Base Setup
-        uses: jupyterlab/maintainer-tools/.github/actions/base-setup@v1
+        uses: jupyterlab/maintainer-tools/.github/actions/base-setup@94b14ddfbdd1ed651e9f9343ae2409ab5c73a6a8  # v1
       - name: Check Release
-        uses: jupyter-server/jupyter_releaser/.github/actions/check-release@v2
+        uses: jupyter-server/jupyter_releaser/.github/actions/check-release@70e58c50c736ad496cca11fe4f2446033b68b027  # v2
         with:
 
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Verify built wheel bundles the prebuilt extension
+        run: |
+          set -eux
+          python - <<'PY'
+          import glob, re, sys, zipfile
+          whls = glob.glob('.jupyter_releaser_checkout/dist/*.whl')
+          assert whls, 'No wheel produced by jupyter-releaser'
+          whl = whls[0]
+          # Normalize separators; match by path suffix so the check is robust to the
+          # wheel's data prefix (jupyter_voicecell-<version>.data/data/...).
+          names = [n.replace('\\', '/') for n in zipfile.ZipFile(whl).namelist()]
+          base = 'share/jupyter/labextensions/jupyter-voicecell/'
+          required_suffixes = [
+              base + 'package.json',
+              base + 'install.json',
+              base + 'schemas/jupyter-voicecell/plugin.json',
+          ]
+          missing = [s for s in required_suffixes if not any(n.endswith(s) for n in names)]
+          if not any(re.search(r'/jupyter-voicecell/static/remoteEntry[^/]*\.js$', n) for n in names):
+              missing.append(base + 'static/remoteEntry*.js')
+          if missing:
+              print('RELEASE WHEEL IS INCOMPLETE - missing:', missing)
+              print('\n'.join(names))
+              sys.exit(1)
+          print('Release wheel completeness OK:', whl)
+          PY
+
       - name: Upload Distributions
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882  # v4.4.3
         with:
           name: voicecell-releaser-dist-${{ github.run_number }}
           path: .jupyter_releaser_checkout/dist

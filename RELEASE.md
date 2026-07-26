@@ -70,6 +70,45 @@ For the release workflows in this repository, make sure GitHub is configured wit
 
 When using [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), `NPM_TOKEN` is not required (and trusted publishing is recommended). Configure `NPM_TOKEN` only if you are publishing without trusted publishers.
 
+### PyPI Trusted Publishing (recommended, no long-lived token)
+
+The `Step 2: Publish Release` workflow (`.github/workflows/publish-release.yml`)
+already requests `permissions: id-token: write` and runs in the protected
+`release` environment, which is everything the GitHub side needs for PyPI
+[Trusted Publishing](https://docs.pypi.org/trusted-publishers/) via OIDC. With a
+trusted publisher configured, **no `PYPI_API_TOKEN` / `PYPI_PASSWORD` secret is
+required** — the runner mints a short-lived OIDC token scoped to this repo,
+workflow and environment.
+
+To enable it, configure the publisher **on PyPI** (this is a pypi.org setting,
+not a repository change):
+
+1. Sign in to <https://pypi.org>.
+   - If the project already exists: project → **Manage → Publishing → Add a new
+     publisher**.
+   - If it does not exist yet: account → **Publishing → Add a pending publisher**.
+2. Choose **GitHub** and enter, matching this repository and workflow exactly:
+   - **Owner:** `Yahya-Kamran`
+   - **Repository:** `jupyter-voicecell`
+   - **Workflow name:** `publish-release.yml`
+   - **Environment:** `release`
+3. Save. The next `Step 2: Publish Release` run will publish over OIDC.
+
+Notes and consequences:
+
+- Keep the `release` GitHub environment protected (e.g. required reviewers) so a
+  publish cannot run without human approval — the OIDC token is only issued to
+  jobs running in that environment.
+- Remove any long-lived `PYPI_API_TOKEN` secret once trusted publishing works, so
+  there is no static credential left to leak.
+- The **owner/repository/workflow/environment values above must match exactly**;
+  a mismatch causes PyPI to reject the OIDC token. (Note: `.copier-answers.yml`
+  records the repository as `.../voicecell`, but the canonical repository per
+  `package.json` is `Yahya-Kamran/jupyter-voicecell` — use whichever the release
+  actually runs from.)
+- `NPM_TOKEN` (npm) is independent of PyPI publishing; configure it per the npm
+  note above.
+
 Here is a summary of the steps to cut a new release:
 
 - Go to the Actions panel

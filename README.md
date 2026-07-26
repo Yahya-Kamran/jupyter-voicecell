@@ -25,7 +25,15 @@ VoiceCell adds a **Voice Note** button to your JupyterLab toolbar. Click on any 
 pip install jupyter-voicecell
 ```
 
-Requires JupyterLab 4. After installing, restart JupyterLab.
+Requires JupyterLab 4 (tested on 4.0.x through the latest 4.x). After installing, restart JupyterLab.
+
+## Upgrading
+
+```bash
+pip install --upgrade jupyter-voicecell
+```
+
+Then fully restart the JupyterLab server (not just the browser tab) and hard-refresh the page (`Ctrl+F5`) so the updated frontend assets load.
 
 ## Usage
 
