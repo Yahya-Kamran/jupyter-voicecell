@@ -80,16 +80,26 @@ npm = ["jlpm"]
 source_dir = "src"
 build_dir = "voicecell/labextension"
 
+[tool.jupyter-releaser]
+# This extension ships only as a prebuilt Python wheel; it is not published to
+# npm. Skipping build-npm means no npm tarball (*.tgz) is produced, so
+# jupyter-releaser publishes to PyPI only and no NPM_TOKEN is required.
+# NOTE: `skip` is read from the top-level [tool.jupyter-releaser] table.
+skip = ["build-npm", "check-npm"]
+
 [tool.jupyter-releaser.options]
 version_cmd = "hatch version"
 
 [tool.jupyter-releaser.hooks]
-before-build-npm = [
+# Build the prebuilt labextension before the Python wheel is built. This ran in
+# `before-build-npm` previously; it moved here because `build-npm` is skipped,
+# and the Python wheel still needs node_modules installed and the labextension
+# compiled.
+before-build-python = [
     "python -m pip install 'jupyterlab>=4.0.0,<5'",
     "jlpm",
     "jlpm build:prod"
 ]
-before-build-python = ["jlpm clean:all"]
 
 [tool.check-wheel-contents]
 ignore = ["W002"]
