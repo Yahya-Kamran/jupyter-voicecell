@@ -27,17 +27,22 @@ jobs:
         run: |
           set -eux
           python - <<'PY'
-          import glob, zipfile, sys
+          import glob, re, sys, zipfile
           whls = glob.glob('.jupyter_releaser_checkout/dist/*.whl')
           assert whls, 'No wheel produced by jupyter-releaser'
           whl = whls[0]
-          names = zipfile.ZipFile(whl).namelist()
-          required = [
-              'share/jupyter/labextensions/voicecell/package.json',
-              'share/jupyter/labextensions/voicecell/install.json',
-              'share/jupyter/labextensions/voicecell/static/remoteEntry',
+          # Normalize separators; match by path suffix so the check is robust to the
+          # wheel's data prefix (jupyter_voicecell-<version>.data/data/...).
+          names = [n.replace('\\', '/') for n in zipfile.ZipFile(whl).namelist()]
+          base = 'share/jupyter/labextensions/jupyter-voicecell/'
+          required_suffixes = [
+              base + 'package.json',
+              base + 'install.json',
+              base + 'schemas/jupyter-voicecell/plugin.json',
           ]
-          missing = [r for r in required if not any(r in n for n in names)]
+          missing = [s for s in required_suffixes if not any(n.endswith(s) for n in names)]
+          if not any(re.search(r'/jupyter-voicecell/static/remoteEntry[^/]*\.js$', n) for n in names):
+              missing.append(base + 'static/remoteEntry*.js')
           if missing:
               print('RELEASE WHEEL IS INCOMPLETE - missing:', missing)
               print('\n'.join(names))

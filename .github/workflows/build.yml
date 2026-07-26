@@ -51,15 +51,22 @@ jobs:
       run: |
         set -eux
         python - <<'PY'
-        import glob, zipfile, sys
-        whl = glob.glob('dist/*.whl')[0]
-        names = zipfile.ZipFile(whl).namelist()
-        required = [
-            'share/jupyter/labextensions/voicecell/package.json',
-            'share/jupyter/labextensions/voicecell/install.json',
-            'share/jupyter/labextensions/voicecell/static/remoteEntry',
+        import glob, re, sys, zipfile
+        whls = glob.glob('dist/*.whl')
+        assert whls, 'No wheel found in dist/'
+        whl = whls[0]
+        # Normalize separators; match by path suffix so the check is robust to the
+        # wheel's data prefix (jupyter_voicecell-<version>.data/data/...).
+        names = [n.replace('\\', '/') for n in zipfile.ZipFile(whl).namelist()]
+        base = 'share/jupyter/labextensions/jupyter-voicecell/'
+        required_suffixes = [
+            base + 'package.json',
+            base + 'install.json',
+            base + 'schemas/jupyter-voicecell/plugin.json',
         ]
-        missing = [r for r in required if not any(r in n for n in names)]
+        missing = [s for s in required_suffixes if not any(n.endswith(s) for n in names)]
+        if not any(re.search(r'/jupyter-voicecell/static/remoteEntry[^/]*\.js$', n) for n in names):
+            missing.append(base + 'static/remoteEntry*.js')
         if missing:
             print('WHEEL IS INCOMPLETE - missing prebuilt extension files:', missing)
             print('Wheel contents:')
