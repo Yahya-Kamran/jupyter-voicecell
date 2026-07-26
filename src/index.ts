@@ -4,13 +4,36 @@ import {
 } from '@jupyterlab/application';
 import { INotebookTracker } from '@jupyterlab/notebook';
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
+import { LabIcon } from '@jupyterlab/ui-components';
+
+// Inline microphone icon for the record command. Uses `fill="currentColor"` so
+// it follows the active JupyterLab theme. Being an inline SVG in the bundle it
+// renders without any network request; the command also carries a text label and
+// caption so it stays understandable (tooltip / command palette) regardless.
+const microphoneIcon = new LabIcon({
+  name: 'voicecell:microphone',
+  svgstr: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+  <title>Record Voice Note</title>
+  <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/>
+  <path d="M17 11a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21H8v2h8v-2h-3v-3.08A7 7 0 0 0 19 11h-2z"/>
+</svg>`
+});
 
 const plugin: JupyterFrontEndPlugin<void> = {
-  id: 'voicecell:plugin',
+  // The plugin id's package part MUST match the npm package `name`
+  // (`jupyter-voicecell`) so JupyterLab associates it with the shipped settings
+  // schema at `schemas/jupyter-voicecell/plugin.json`. It also keeps the plugin
+  // clear of stale `disabledExtensions: {"voicecell": ...}` entries that match
+  // the old `voicecell:` id. (The Python module and CSS namespace stay `voicecell`.)
+  id: 'jupyter-voicecell:plugin',
   description: 'Voice comments for Jupyter notebook cells.',
   autoStart: true,
   requires: [INotebookTracker, ISettingRegistry],
-  activate: (app: JupyterFrontEnd, tracker: INotebookTracker, _settings: ISettingRegistry) => {
+  activate: (
+    app: JupyterFrontEnd,
+    tracker: INotebookTracker,
+    _settings: ISettingRegistry
+  ) => {
     console.log('JupyterLab extension voicecell is activated!');
 
     let mediaRecorder: MediaRecorder | null = null;
@@ -30,7 +53,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
     };
 
     const removeActivePlayer = () => {
-      if (activeAudio) { activeAudio.pause(); activeAudio = null; }
+      if (activeAudio) {
+        activeAudio.pause();
+        activeAudio = null;
+      }
       if (activePlayer?.parentNode) {
         activePlayer.parentNode.removeChild(activePlayer);
         activePlayer = null;
@@ -52,18 +78,27 @@ const plugin: JupyterFrontEndPlugin<void> = {
 
     const getBaseUrl = () => window.location.origin + '/';
     const getXsrf = () =>
-      document.cookie.split('; ').find(r => r.startsWith('_xsrf='))?.split('=')[1] ?? '';
+      document.cookie
+        .split('; ')
+        .find(r => r.startsWith('_xsrf='))
+        ?.split('=')[1] ?? '';
 
     // Resolve timestamp-based short ID to full filename using notebook metadata
     const resolveFilename = (shortId: string): string | null => {
       const notebook = tracker.currentWidget;
       if (!notebook) return null;
-      const meta = (notebook.content.model?.getMetadata('voicenotes') as Record<string, any>) ?? {};
+      const meta =
+        (notebook.content.model?.getMetadata('voicenotes') as Record<
+          string,
+          any
+        >) ?? {};
       for (const cId of Object.keys(meta)) {
         for (const lKey of Object.keys(meta[cId])) {
           for (const entry of meta[cId][lKey]) {
             const file = entry.file as string;
-            const fname = file.includes('/') ? file.substring(file.lastIndexOf('/') + 1) : file;
+            const fname = file.includes('/')
+              ? file.substring(file.lastIndexOf('/') + 1)
+              : file;
             if (fname.includes(`_${shortId}.webm`)) return fname;
           }
         }
@@ -84,7 +119,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
         const amp = h / 2;
         c.clearRect(0, 0, w, h);
         for (let i = 0; i < w; i++) {
-          let min = 1, max = -1;
+          let min = 1,
+            max = -1;
           for (let j = 0; j < step; j++) {
             const d = data[i * step + j] ?? 0;
             if (d < min) min = d;
@@ -105,9 +141,11 @@ const plugin: JupyterFrontEndPlugin<void> = {
       if (!notebook) return;
 
       const notebookPath = notebook.context.path;
-      const notebookName = (notebookPath.includes('/')
-        ? notebookPath.substring(notebookPath.lastIndexOf('/') + 1)
-        : notebookPath).replace('.ipynb', '');
+      const notebookName = (
+        notebookPath.includes('/')
+          ? notebookPath.substring(notebookPath.lastIndexOf('/') + 1)
+          : notebookPath
+      ).replace('.ipynb', '');
       const notebookDir = notebookPath.includes('/')
         ? notebookPath.substring(0, notebookPath.lastIndexOf('/'))
         : '';
@@ -116,14 +154,19 @@ const plugin: JupyterFrontEndPlugin<void> = {
         : `voicecells_of_${notebookName}`;
       const filePath = `${folderPath}/${filename}`;
 
-      await fetch(`${getBaseUrl()}api/contents/${encodeURIComponent(filePath)}`, {
-        method: 'DELETE',
-        headers: { 'X-XSRFToken': getXsrf() }
-      });
+      await fetch(
+        `${getBaseUrl()}api/contents/${encodeURIComponent(filePath)}`,
+        {
+          method: 'DELETE',
+          headers: { 'X-XSRFToken': getXsrf() }
+        }
+      );
 
       const notebookModel = notebook.content.model;
       if (notebookModel) {
-        const meta = (notebookModel.getMetadata('voicenotes') as Record<string, any>) ?? {};
+        const meta =
+          (notebookModel.getMetadata('voicenotes') as Record<string, any>) ??
+          {};
         for (const cId of Object.keys(meta)) {
           for (const lKey of Object.keys(meta[cId])) {
             meta[cId][lKey] = meta[cId][lKey].filter(
@@ -139,9 +182,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
       for (const cell of notebook.content.widgets) {
         if (!cell.node.contains(cellNode) && cell.node !== cellNode) continue;
         const src = cell.model.sharedModel.getSource();
-        const cleaned = src.split('\n').map(l =>
-          l.replace(/\s*#\s*🔊\s*vm_\d+\s*\[[^\]]+\]/g, '')
-        ).join('\n');
+        const cleaned = src
+          .split('\n')
+          .map(l => l.replace(/\s*#\s*🔊\s*vm_\d+\s*\[[^\]]+\]/g, ''))
+          .join('\n');
         cell.model.sharedModel.setSource(cleaned);
         break;
       }
@@ -159,15 +203,20 @@ const plugin: JupyterFrontEndPlugin<void> = {
       removeActivePlayer();
 
       const filename = resolveFilename(shortId);
-      if (!filename) { showToast('❌ Could not find audio file', '#c0392b'); return; }
+      if (!filename) {
+        showToast('❌ Could not find audio file', '#c0392b');
+        return;
+      }
 
       const notebook = tracker.currentWidget;
       if (!notebook) return;
 
       const notebookPath = notebook.context.path;
-      const notebookName = (notebookPath.includes('/')
-        ? notebookPath.substring(notebookPath.lastIndexOf('/') + 1)
-        : notebookPath).replace('.ipynb', '');
+      const notebookName = (
+        notebookPath.includes('/')
+          ? notebookPath.substring(notebookPath.lastIndexOf('/') + 1)
+          : notebookPath
+      ).replace('.ipynb', '');
       const notebookDir = notebookPath.includes('/')
         ? notebookPath.substring(0, notebookPath.lastIndexOf('/'))
         : '';
@@ -182,7 +231,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
           `${getBaseUrl()}api/contents/${encodeURIComponent(filePath)}?content=1`,
           { headers: { 'X-XSRFToken': getXsrf() } }
         );
-        if (!res.ok) { showToast('❌ Could not load audio file', '#c0392b'); return; }
+        if (!res.ok) {
+          showToast('❌ Could not load audio file', '#c0392b');
+          return;
+        }
         const data = await res.json();
         const binary = atob(data.content);
         const bytes = new Uint8Array(binary.length);
@@ -236,13 +288,17 @@ const plugin: JupyterFrontEndPlugin<void> = {
             width:100%; height:100%; cursor:pointer;"></div>
         </div>
         <div style="display:flex; gap:4px;">
-          ${['0.5', '1', '1.5', '2'].map(s => `
+          ${['0.5', '1', '1.5', '2']
+            .map(
+              s => `
             <button class="vc-speed" data-speed="${s}" style="
               background:${s === '1' ? '#4a9eff' : '#2a2a3e'};
               border:none; border-radius:6px; color:#fff;
               padding:3px 8px; cursor:pointer; font-size:11px;
               font-weight:${s === '1' ? 'bold' : 'normal'};">${s}x</button>
-          `).join('')}
+          `
+            )
+            .join('')}
         </div>
       `;
 
@@ -276,18 +332,26 @@ const plugin: JupyterFrontEndPlugin<void> = {
       };
 
       playBtn.onclick = () => {
-        if (audio.paused) { audio.play(); playBtn.textContent = '⏸'; }
-        else { audio.pause(); playBtn.textContent = '▶'; }
+        if (audio.paused) {
+          audio.play();
+          playBtn.textContent = '⏸';
+        } else {
+          audio.pause();
+          playBtn.textContent = '▶';
+        }
       };
 
       bar.onclick = (e: MouseEvent) => {
         const r = bar.getBoundingClientRect();
-        if (audio.duration) audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration;
+        if (audio.duration)
+          audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration;
       };
 
       player.querySelectorAll('.vc-speed').forEach(btn => {
         (btn as HTMLButtonElement).onclick = () => {
-          const speed = parseFloat((btn as HTMLButtonElement).dataset.speed ?? '1');
+          const speed = parseFloat(
+            (btn as HTMLButtonElement).dataset.speed ?? '1'
+          );
           audio.playbackRate = speed;
           player.querySelectorAll('.vc-speed').forEach(b => {
             (b as HTMLButtonElement).style.background = '#2a2a3e';
@@ -298,18 +362,23 @@ const plugin: JupyterFrontEndPlugin<void> = {
         };
       });
 
-      (player.querySelector('#vc-delete') as HTMLButtonElement).onclick = async () => {
-        if (!confirm(`Delete ${displayName}? This cannot be undone.`)) return;
-        await deleteVoiceNote(filename, cellNode);
-      };
+      (player.querySelector('#vc-delete') as HTMLButtonElement).onclick =
+        async () => {
+          if (!confirm(`Delete ${displayName}? This cannot be undone.`)) return;
+          await deleteVoiceNote(filename, cellNode);
+        };
 
-      (player.querySelector('#vc-close') as HTMLButtonElement).onclick = () => removeActivePlayer();
+      (player.querySelector('#vc-close') as HTMLButtonElement).onclick = () =>
+        removeActivePlayer();
 
       audio.play();
       playBtn.textContent = '⏸';
     };
 
-    const voiceNoteOverlays = new Map<HTMLElement, Map<number, { shortId: string; displayName: string }>>();
+    const voiceNoteOverlays = new Map<
+      HTMLElement,
+      Map<number, { shortId: string; displayName: string }>
+    >();
 
     const renderOverlays = () => {
       const notebook = tracker.currentWidget;
@@ -320,7 +389,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
         const lines = source.split('\n');
         const cellNode = cell.node;
 
-        const noteLines = new Map<number, { shortId: string; displayName: string }>();
+        const noteLines = new Map<
+          number,
+          { shortId: string; displayName: string }
+        >();
         lines.forEach((lineText, idx) => {
           // New format: # 🔊 vm_1 [1781167798084]
           const match = lineText.match(/# 🔊 ([\w_]+) \[(\d+)\]/);
@@ -347,7 +419,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
 
             const allLines = cellNode.querySelectorAll('.cm-line');
             let lineIdx = -1;
-            allLines.forEach((el, i) => { if (el === cmLine) lineIdx = i; });
+            allLines.forEach((el, i) => {
+              if (el === cmLine) lineIdx = i;
+            });
             if (lineIdx === -1) return;
 
             const note = voiceNoteOverlays.get(cellNode)?.get(lineIdx);
@@ -356,7 +430,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
             let node: HTMLElement | null = target;
             let found = false;
             while (node && node !== cmLine) {
-              if (node.textContent?.includes('🔊')) { found = true; break; }
+              if (node.textContent?.includes('🔊')) {
+                found = true;
+                break;
+              }
               node = node.parentElement;
             }
             if (!found) return;
@@ -382,7 +459,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
         const src = cell.model.sharedModel.getSource();
         const lines = src.split('\n');
         const idx = line - 1;
-        lines[idx] = (lines[idx] ?? '').trimEnd() + `  # 🔊 ${displayName} [${shortId}]`;
+        lines[idx] =
+          (lines[idx] ?? '').trimEnd() + `  # 🔊 ${displayName} [${shortId}]`;
         cell.model.sharedModel.setSource(lines.join('\n'));
         break;
       }
@@ -397,9 +475,11 @@ const plugin: JupyterFrontEndPlugin<void> = {
       if (!notebook) return null;
 
       const notebookPath = notebook.context.path;
-      const notebookName = (notebookPath.includes('/')
-        ? notebookPath.substring(notebookPath.lastIndexOf('/') + 1)
-        : notebookPath).replace('.ipynb', '');
+      const notebookName = (
+        notebookPath.includes('/')
+          ? notebookPath.substring(notebookPath.lastIndexOf('/') + 1)
+          : notebookPath
+      ).replace('.ipynb', '');
       const notebookDir = notebookPath.includes('/')
         ? notebookPath.substring(0, notebookPath.lastIndexOf('/'))
         : '';
@@ -418,30 +498,52 @@ const plugin: JupyterFrontEndPlugin<void> = {
       uint8Array.forEach(b => (binary += String.fromCharCode(b)));
       const base64 = btoa(binary);
 
-      await fetch(`${getBaseUrl()}api/contents/${encodeURIComponent(folderPath)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-XSRFToken': getXsrf() },
-        body: JSON.stringify({ type: 'directory' })
-      });
+      await fetch(
+        `${getBaseUrl()}api/contents/${encodeURIComponent(folderPath)}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-XSRFToken': getXsrf()
+          },
+          body: JSON.stringify({ type: 'directory' })
+        }
+      );
 
-      const fileRes = await fetch(`${getBaseUrl()}api/contents/${encodeURIComponent(filePath)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-XSRFToken': getXsrf() },
-        body: JSON.stringify({ type: 'file', format: 'base64', content: base64 })
-      });
+      const fileRes = await fetch(
+        `${getBaseUrl()}api/contents/${encodeURIComponent(filePath)}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-XSRFToken': getXsrf()
+          },
+          body: JSON.stringify({
+            type: 'file',
+            format: 'base64',
+            content: base64
+          })
+        }
+      );
 
       if (!fileRes.ok) return null;
 
       const notebookModel = notebook.content.model;
       let vmCount = 1;
       if (notebookModel) {
-        const meta = (notebookModel.getMetadata('voicenotes') as Record<string, any>) ?? {};
+        const meta =
+          (notebookModel.getMetadata('voicenotes') as Record<string, any>) ??
+          {};
         for (const cId of Object.keys(meta))
           for (const lKey of Object.keys(meta[cId]))
             vmCount += meta[cId][lKey].length;
         if (!meta[cellId]) meta[cellId] = {};
         if (!meta[cellId][line]) meta[cellId][line] = [];
-        meta[cellId][line].push({ file: filePath, timestamp, displayName: `vm_${vmCount}` });
+        meta[cellId][line].push({
+          file: filePath,
+          timestamp,
+          displayName: `vm_${vmCount}`
+        });
         notebookModel.setMetadata('voicenotes', meta);
       }
 
@@ -493,7 +595,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
 
       (panel.querySelector('#vc-stop') as HTMLButtonElement).onclick = () => {
         clearInterval(timerInterval);
-        if (mediaRecorder && isRecording) { mediaRecorder.stop(); isRecording = false; }
+        if (mediaRecorder && isRecording) {
+          mediaRecorder.stop();
+          isRecording = false;
+        }
       };
 
       (panel.querySelector('#vc-cancel') as HTMLButtonElement).onclick = () => {
@@ -504,31 +609,49 @@ const plugin: JupyterFrontEndPlugin<void> = {
           mediaRecorder.stop();
           isRecording = false;
         }
-        audioChunks = []; pendingCellId = null; pendingLine = null;
+        audioChunks = [];
+        pendingCellId = null;
+        pendingLine = null;
         removeRecordingPanel();
       };
     };
 
     const startRecording = async (cellId: string, line: number) => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        audioChunks = []; pendingCellId = cellId; pendingLine = line;
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: true
+        });
+        audioChunks = [];
+        pendingCellId = cellId;
+        pendingLine = line;
         mediaRecorder = new MediaRecorder(stream);
-        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.ondataavailable = e => {
+          if (e.data.size > 0) audioChunks.push(e.data);
+        };
         mediaRecorder.onstop = async () => {
           stream.getTracks().forEach(t => t.stop());
           removeRecordingPanel();
           if (!pendingCellId || pendingLine === null) return;
           const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-          const result = await saveVoiceNote(audioBlob, pendingCellId, pendingLine);
+          const result = await saveVoiceNote(
+            audioBlob,
+            pendingCellId,
+            pendingLine
+          );
           if (result) {
-            injectCommentIntoCell(pendingCellId, pendingLine, result.shortId, result.displayName);
+            injectCommentIntoCell(
+              pendingCellId,
+              pendingLine,
+              result.shortId,
+              result.displayName
+            );
             showToast('✅ Voice note saved!');
             setTimeout(renderOverlays, 400);
           } else {
             showToast('❌ Failed to save voice note', '#c0392b');
           }
-          pendingCellId = null; pendingLine = null;
+          pendingCellId = null;
+          pendingLine = null;
         };
         mediaRecorder.start();
         isRecording = true;
@@ -539,11 +662,22 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     };
 
+    // The command backs both the Alt+V shortcut and the notebook toolbar button.
+    // The toolbar button itself is declared in `schema/plugin.json`
+    // (`jupyter.lab.toolbars.Notebook`), so JupyterLab adds a CommandToolbarButton
+    // to every notebook panel's toolbar automatically — once per panel and
+    // disposed with the panel. `icon`, `label`, and `caption` here drive how that
+    // button (and the command palette entry) render.
     app.commands.addCommand('voicecell:record-note', {
-      label: '🎙 Voice Note',
+      label: 'Voice Note',
+      caption: 'Record Voice Note',
+      icon: microphoneIcon,
       execute: () => {
         const activeCell = tracker.activeCell;
-        if (!activeCell) { showToast('Please click inside a cell first!', '#e67e22'); return; }
+        if (!activeCell) {
+          showToast('Please click inside a cell first!', '#e67e22');
+          return;
+        }
         const cellId = activeCell.model.id;
         const editor = activeCell.editor;
         let line = 1;

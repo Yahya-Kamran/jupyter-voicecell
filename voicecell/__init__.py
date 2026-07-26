@@ -10,7 +10,11 @@ except ImportError:
 
 
 def _jupyter_labextension_paths():
+    # `dest` is the federated extension directory name and MUST match the npm
+    # package `name` in package.json (`jupyter-voicecell`). JupyterLab addresses
+    # the extension's assets and settings schemas by that name. `src` stays
+    # relative to this Python package directory (`voicecell/labextension`).
     return [{
         "src": "labextension",
-        "dest": "voicecell"
+        "dest": "jupyter-voicecell"
     }]

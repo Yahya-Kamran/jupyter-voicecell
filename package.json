@@ -1,6 +1,6 @@
 {
     "name": "jupyter-voicecell",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "description": "Voice comments for Jupyter notebook cells.",
     "keywords": [
         "jupyter",
@@ -36,6 +36,7 @@
         "build:labextension:dev": "jupyter-builder build --development True",
         "build:lib": "tsc --sourceMap",
         "build:lib:prod": "tsc",
+        "check:bundle": "node scripts/check-bundle.js",
         "clean": "jlpm clean:lib",
         "clean:lib": "rimraf lib tsconfig.tsbuildinfo",
         "clean:lintcache": "rimraf .eslintcache .stylelintcache",
@@ -56,10 +57,11 @@
         "watch:labextension": "jupyter-builder watch"
     },
     "dependencies": {
-        "@jupyterlab/application": "^4.0.0",
-        "@jupyterlab/apputils": "^4.0.0",
-        "@jupyterlab/notebook": "^4.5.8",
-        "@jupyterlab/settingregistry": "^4.0.0"
+        "@jupyterlab/application": ">=4.0.0 <5.0.0",
+        "@jupyterlab/apputils": ">=4.0.0 <5.0.0",
+        "@jupyterlab/notebook": ">=4.0.0 <5.0.0",
+        "@jupyterlab/settingregistry": ">=4.0.0 <5.0.0",
+        "@jupyterlab/ui-components": ">=4.0.0 <5.0.0"
     },
     "devDependencies": {
         "@eslint/js": "^9.0.0",
@@ -99,7 +101,24 @@
     "jupyterlab": {
         "extension": true,
         "outputDir": "voicecell/labextension",
-        "schemaDir": "schema"
+        "schemaDir": "schema",
+        "sharedPackages": {
+            "@jupyterlab/application": {
+                "requiredVersion": "^4.0.0"
+            },
+            "@jupyterlab/apputils": {
+                "requiredVersion": "^4.0.0"
+            },
+            "@jupyterlab/notebook": {
+                "requiredVersion": "^4.0.0"
+            },
+            "@jupyterlab/settingregistry": {
+                "requiredVersion": "^4.0.0"
+            },
+            "@jupyterlab/ui-components": {
+                "requiredVersion": "^4.0.0"
+            }
+        }
     },
     "prettier": {
         "singleQuote": true,

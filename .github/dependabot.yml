@@ -1,0 +1,53 @@
+# Dependabot configuration.
+#
+# Produces weekly, individually reviewable pull requests for the three
+# dependency surfaces of this prebuilt JupyterLab extension. Auto-merge is
+# intentionally NOT configured anywhere (no auto-merge workflow exists either).
+#
+# Label enforcement: the `enforce-label` workflow accepts any of
+#   bug | enhancement | feature | maintenance | documentation | dependencies
+# The `dependencies` label applied below is in that set, so Dependabot PRs pass
+# the check on their own. (As an additional backstop, the enforce-label action
+# also auto-adds `maintenance` specifically for the dependabot[bot] author.)
+version: 2
+updates:
+  # ---- Python (pyproject.toml) ----
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "pip"
+
+  # ---- JavaScript (package.json + yarn.lock, Yarn Berry) ----
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "npm"
+    ignore:
+      # This release line supports JupyterLab 4.x only (deps are pinned
+      # `>=4.0.0 <5.0.0`). Do not let Dependabot propose the JupyterLab 5
+      # major bump until the extension is explicitly ported.
+      - dependency-name: "@jupyterlab/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@lumino/*"
+        update-types: ["version-update:semver-major"]
+
+  # ---- GitHub Actions (.github/workflows/*) ----
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "ci"

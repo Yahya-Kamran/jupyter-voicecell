@@ -41,9 +41,22 @@ fields = ["description", "authors", "urls", "keywords"]
 artifacts = ["voicecell/labextension"]
 exclude = [".github", "binder"]
 
+[tool.hatch.build.targets.wheel]
+# The distribution is named `jupyter-voicecell` but the Python package directory
+# is `voicecell`. Without this explicit mapping, Hatchling's wheel package
+# inference looks for `jupyter_voicecell/` (from the dist name), fails to find it,
+# enters exclude-all mode, and silently drops the prebuilt labextension from the
+# wheel's shared-data. Naming the package explicitly keeps the wheel complete.
+packages = ["voicecell"]
+
 [tool.hatch.build.targets.wheel.shared-data]
-"voicecell/labextension" = "share/jupyter/labextensions/voicecell"
-"install.json" = "share/jupyter/labextensions/voicecell/install.json"
+# The labextension directory name MUST equal the npm package `name`
+# (`jupyter-voicecell`), because JupyterLab serves federated assets at
+# `/lab/extensions/<name>/static/...` and resolves settings schemas at
+# `<labextensions>/<name>/schemas/<name>/plugin.json` — both keyed by `name`,
+# not by the on-disk source directory. The Python import package stays `voicecell`.
+"voicecell/labextension" = "share/jupyter/labextensions/jupyter-voicecell"
+"install.json" = "share/jupyter/labextensions/jupyter-voicecell/install.json"
 
 [tool.hatch.build.hooks.version]
 path = "voicecell/_version.py"
